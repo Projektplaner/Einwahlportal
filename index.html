@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projektwahl</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Arial, sans-serif;
+      background: #f2f5f8;
+      color: #243447;
+    }
+
+    main {
+      max-width: 650px;
+      margin: 30px auto;
+      background: white;
+      padding: 28px;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px #00000012;
+    }
+
+    h1 { margin-top: 0; color: #244062; }
+    h2 { font-size: 19px; margin-top: 28px; }
+
+    input, button {
+      width: 100%;
+      padding: 13px;
+      margin-top: 10px;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+
+    input {
+      border: 1px solid #bbc6d1;
+    }
+
+    button {
+      border: 0;
+      background: #244062;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      background: #9ba8b5;
+      cursor: not-allowed;
+    }
+
+    .secondary {
+      background: #687887;
+    }
+
+    .option {
+      border: 1px solid #d5dde5;
+      border-radius: 9px;
+      padding: 15px;
+      margin: 12px 0;
+    }
+
+    .option p { margin: 7px 0; }
+    .status { margin-top: 15px; font-weight: bold; }
+    .hidden { display: none; }
+
+    .hint {
+      color: #657483;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+<main>
+  <h1>Projektwahl</h1>
+  <p>Willkommen bei der Projektwahl. Gib deinen persönlichen Zugangscode ein.</p>
+
+  <section id="login">
+    <label for="accessCode">Dein Zugangscode</label>
+    <input id="accessCode" type="text" autocomplete="off"
+           placeholder="Zugangscode eingeben">
+    <button id="loginButton">Weiter</button>
+  </section>
+
+  <section id="voting" class="hidden">
+    <h2>Wähle dein Wunschprojekt</h2>
+    <p class="hint">Du kannst deine Auswahl ändern oder zurücknehmen,
+       solange die Wahl geöffnet ist.</p>
+
+    <div id="options"></div>
+    <button class="secondary" id="logoutButton">Abmelden</button>
+  </section>
+
+  <p id="status" class="status" aria-live="polite"></p>
+</main>
+
+<script>
+  // Diese drei Angaben müssen vor dem Test ergänzt werden.
+  const API_URL = "https://dmqcyukkwnlnicbettml.supabase.co";
+  const PUBLISHABLE_KEY = "sb_publishable_9idqMNdLKd5XjosBg3fLdA_kbKiXovx";
+  const LIST_ID = "c8026ce6-4241-4433-96a6-8530fcaa2a5d";
+
+  let currentCode = "";
+
+  const statusBox = document.getElementById("status");
+  const loginSection = document.getElementById("login");
+  const votingSection = document.getElementById("voting");
+  const optionsBox = document.getElementById("options");
+
+  function message(text) {
+    statusBox.textContent = text;
+  }
+
+  async function apiRequest(data) {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": PUBLISHABLE_KEY,
+        "Authorization": "Bearer " + PUBLISHABLE_KEY
+      },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Die Anfrage ist fehlgeschlagen.");
+    }
+
+    return result;
+  }
+
+  async function loadOptions() {
+    message("Projekte werden geladen ...");
+
+    try {
+      const result = await apiRequest({
+        action: "availability",
+        code: currentCode,
+        list_id: LIST_ID
+      });
+
+      const items = result.options || result.data || [];
+
+      optionsBox.innerHTML = "";
+
+      if (!items.length) {
+        message("Es konnten keine Projekte geladen werden.");
+        return;
+      }
+
+      items.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "option";
+
+        const title = document.createElement("h3");
+        title.textContent = item.option_title || item.title;
+
+        const places = document.createElement("p");
+        places.textContent =
+          "Freie Plätze: " + (item.available ?? 0);
+
+        card.append(title, places);
+
+        const occupied = Number(item.occupied || 0);
+        const capacity = Number(item.capacity || 0);
+        const isFull = Number(item.available || 0) <= 0;
+
+        const chooseButton = document.createElement("button");
+        chooseButton.textContent = "Dieses Projekt wählen";
+        chooseButton.disabled = isFull;
+
+        chooseButton.addEventListener("click", () =>
+          chooseOption(item.option_id || item.id)
+        );
+
+        card.appendChild(chooseButton);
+        optionsBox.appendChild(card);
+      });
+
+      message("Bitte wähle dein Wunschprojekt.");
+    } catch (error) {
+      message(error.message);
+    }
+  }
+
+  async function login() {
+    const code = document.getElementById("accessCode").value.trim();
+
+    if (!code) {
+      message("Bitte gib deinen Zugangscode ein.");
+      return;
+    }
+
+    currentCode = code;
+    await loadOptions();
+
+    if (optionsBox.children.length > 0) {
+      loginSection.classList.add("hidden");
+      votingSection.classList.remove("hidden");
+    } else {
+      currentCode = "";
+    }
+  }
+
+  async function chooseOption(optionId) {
+    if (!confirm("Möchtest du dieses Projekt wirklich wählen?")) return;
+
+    message("Deine Wahl wird gespeichert ...");
+
+    try {
+      await apiRequest({
+        action: "choose",
+        code: currentCode,
+        list_id: LIST_ID,
+        option_id: optionId
+      });
+
+      message("Deine Wahl wurde gespeichert.");
+      await loadOptions();
+    } catch (error) {
+      message(error.message);
+    }
+  }
+
+  async function withdrawChoice() {
+    if (!confirm("Möchtest du deine Wahl zurücknehmen?")) return;
+
+    try {
+      await apiRequest({
+        action: "withdraw",
+        code: currentCode,
+        list_id: LIST_ID
+      });
+
+      message("Deine Wahl wurde zurückgenommen.");
+      await loadOptions();
+    } catch (error) {
+      message(error.message);
+    }
+  }
+
+  document.getElementById("loginButton")
+    .addEventListener("click", login);
+
+  document.getElementById("accessCode")
+    .addEventListener("keydown", event => {
+      if (event.key === "Enter") login();
+    });
+
+  document.getElementById("logoutButton")
+    .addEventListener("click", () => {
+      currentCode = "";
+      document.getElementById("accessCode").value = "";
+      votingSection.classList.add("hidden");
+      loginSection.classList.remove("hidden");
+      message("");
+    });
+</script>
+</body>
+</html>
