@@ -135,58 +135,81 @@
   }
 
   async function loadOptions() {
-    message("Projekte werden geladen ...");
+  message("Projekte werden geladen ...");
 
-    try {
-      const result = await apiRequest({
-        action: "availability",
-        code: currentCode,
-        list_id: LIST_ID
-      });
+  try {
+    const result = await apiRequest({
+      action: "availability",
+      code: currentCode,
+      list_id: LIST_ID
+    });
 
-      const items = result.availability || [];
+    const items = result.availability || [];
+    const selectedOptionId = result.selected_option_id || null;
 
-      optionsBox.innerHTML = "";
+    optionsBox.innerHTML = "";
 
-      if (!items.length) {
-        message("Es konnten keine Projekte geladen werden.");
-        return;
+    if (!items.length) {
+      message("Es konnten keine Projekte geladen werden.");
+      return;
+    }
+
+    items.forEach(item => {
+      const optionId = item.option_id || item.id;
+      const isSelected = optionId === selectedOptionId;
+
+      const card = document.createElement("div");
+      card.className = isSelected ? "option selected" : "option";
+
+      const title = document.createElement("h3");
+      title.textContent = item.option_title || item.title;
+
+      const places = document.createElement("p");
+      places.textContent = "Freie Plätze: " + (item.available ?? 0);
+
+      card.append(title, places);
+
+      if (isSelected) {
+        const selected = document.createElement("p");
+        selected.textContent = "✓ Deine aktuelle Wahl";
+        selected.className = "selected-label";
+        card.appendChild(selected);
       }
 
-      items.forEach(item => {
-        const card = document.createElement("div");
-        card.className = "option";
+      const isFull = Number(item.available || 0) <= 0;
 
-        const title = document.createElement("h3");
-        title.textContent = item.option_title || item.title;
+      const chooseButton = document.createElement("button");
+      chooseButton.textContent = isSelected
+        ? "Dieses Projekt ist gewählt"
+        : "Dieses Projekt wählen";
+      chooseButton.disabled = isSelected || isFull;
 
-        const places = document.createElement("p");
-        places.textContent =
-          "Freie Plätze: " + (item.available ?? 0);
+      chooseButton.addEventListener("click", () =>
+        chooseOption(optionId)
+      );
 
-        card.append(title, places);
+      card.appendChild(chooseButton);
 
-        const occupied = Number(item.occupied || 0);
-        const capacity = Number(item.capacity || 0);
-        const isFull = Number(item.available || 0) <= 0;
+      if (isSelected) {
+        const withdrawButton = document.createElement("button");
+        withdrawButton.textContent = "Auswahl zurückziehen";
+        withdrawButton.className = "secondary-button";
+        withdrawButton.addEventListener("click", withdrawChoice);
+        card.appendChild(withdrawButton);
+      }
 
-        const chooseButton = document.createElement("button");
-        chooseButton.textContent = "Dieses Projekt wählen";
-        chooseButton.disabled = isFull;
+      optionsBox.appendChild(card);
+    });
 
-        chooseButton.addEventListener("click", () =>
-          chooseOption(item.option_id || item.id)
-        );
-
-        card.appendChild(chooseButton);
-        optionsBox.appendChild(card);
-      });
-
-      message("Bitte wähle dein Wunschprojekt.");
-    } catch (error) {
-      message(error.message);
-    }
+    message(
+      selectedOptionId
+        ? "Deine aktuelle Wahl ist markiert. Du kannst sie ändern oder zurückziehen."
+        : "Bitte wähle dein Wunschprojekt."
+    );
+  } catch (error) {
+    message(error.message);
   }
+}
 
   async function login() {
     const code = document.getElementById("accessCode").value.trim();
