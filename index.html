@@ -94,6 +94,23 @@
     <button class="secondary" id="logoutButton">Abmelden</button>
   </section>
 
+    <hr style="margin-top: 35px; border: 0; border-top: 1px solid #d5dde5;">
+
+  <section id="adminLogin">
+    <h2>Administration</h2>
+    <p class="hint">Nur für die Wahlleitung.</p>
+    <label for="adminPassword">Admin-Passwort</label>
+    <input id="adminPassword" type="password"
+           autocomplete="current-password"
+           placeholder="Admin-Passwort eingeben">
+    <button id="adminLoginButton">Admin anmelden</button>
+  </section>
+
+  <section id="adminPanel" class="hidden">
+    <h2>Verwaltung</h2>
+    <p>Admin-Bereich ist angemeldet.</p>
+    <button id="adminLogoutButton" class="secondary">Admin abmelden</button>
+  </section>
   <p id="status" class="status" aria-live="polite"></p>
 </main>
 
@@ -282,6 +299,74 @@
       votingSection.classList.add("hidden");
       loginSection.classList.remove("hidden");
       message("");
+    });
+    const ADMIN_API_URL =
+    "https://dmqcyukkwnlnicbettml.supabase.co/functions/v1/admin-api";
+
+  let adminPasswordValue = "";
+
+  async function adminApiRequest(data) {
+    const response = await fetch(ADMIN_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": PUBLISHABLE_KEY,
+        "Authorization": "Bearer " + PUBLISHABLE_KEY,
+        "x-admin-password": adminPasswordValue
+      },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Admin-Anfrage fehlgeschlagen.");
+    }
+
+    return result;
+  }
+
+  async function adminLogin() {
+    const password = document.getElementById("adminPassword").value;
+
+    if (!password) {
+      message("Bitte gib das Admin-Passwort ein.");
+      return;
+    }
+
+    adminPasswordValue = password;
+
+    try {
+      const result = await adminApiRequest({ action: "lists" });
+      const count = (result.lists || []).length;
+
+      document.getElementById("adminLogin").classList.add("hidden");
+      document.getElementById("adminPanel").classList.remove("hidden");
+      document.querySelector("#adminPanel p").textContent =
+        "Verbindung erfolgreich. Vorhandene Wahllisten: " + count + ".";
+
+      message("Admin-Anmeldung erfolgreich.");
+    } catch (error) {
+      adminPasswordValue = "";
+      message("Admin-Anmeldung fehlgeschlagen: " + error.message);
+    }
+  }
+
+  document.getElementById("adminLoginButton")
+    .addEventListener("click", adminLogin);
+
+  document.getElementById("adminPassword")
+    .addEventListener("keydown", event => {
+      if (event.key === "Enter") adminLogin();
+    });
+
+  document.getElementById("adminLogoutButton")
+    .addEventListener("click", () => {
+      adminPasswordValue = "";
+      document.getElementById("adminPassword").value = "";
+      document.getElementById("adminPanel").classList.add("hidden");
+      document.getElementById("adminLogin").classList.remove("hidden");
+      message("Du bist abgemeldet.");
     });
 </script>
 </body>
