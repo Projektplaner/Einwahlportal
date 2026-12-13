@@ -502,8 +502,9 @@
     const capacity = Number(capacityValue);
 
     if (!cleanTitle || !Number.isInteger(capacity) || capacity < 1 || capacity > 250) {
-      message("Bitte gib einen Projektnamen und eine Platzanzahl zwischen 1 und 250 ein.");
-      return;
+    await loadAdminOptions();
+    message("Ungültige Eingabe. Die gespeicherten Werte wurden wiederhergestellt.");
+    return;
     }
 
     try {
