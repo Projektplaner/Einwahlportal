@@ -98,7 +98,7 @@
 
   <section id="adminLogin">
     <h2>Administration</h2>
-    <p class="hint">Nur für die Wahlleitung.</p>
+    <p class="hint">Nur für die Einwahl-Leitung.</p>
     <label for="adminPassword">Admin-Passwort</label>
     <input id="adminPassword" type="password"
            autocomplete="current-password"
@@ -107,10 +107,30 @@
   </section>
 
   <section id="adminPanel" class="hidden">
-    <h2>Verwaltung</h2>
-    <p>Admin-Bereich ist angemeldet.</p>
-    <button id="adminLogoutButton" class="secondary">Admin abmelden</button>
-  </section>
+  <h2>Verwaltung</h2>
+
+  <h3>Einwahllisten</h3>
+  <div id="adminLists">
+    <p>Einwahllisten werden geladen …</p>
+  </div>
+
+  <h3>Neue Einwahlliste anlegen</h3>
+  <label for="newListTitle">Titel der Einwahlliste</label>
+  <input id="newListTitle" type="text"
+         placeholder="z. B. Projektwoche 2027">
+
+  <label for="newListDescription">Beschreibung</label>
+  <input id="newListDescription" type="text"
+         placeholder="Kurze Beschreibung">
+
+  <button id="createListButton">Einwahlliste anlegen</button>
+
+  <hr style="margin-top: 25px; border: 0; border-top: 1px solid #d5dde5;">
+
+  <button id="adminLogoutButton" class="secondary">
+    Admin abmelden
+  </button>
+</section>
   <p id="status" class="status" aria-live="polite"></p>
 </main>
 
@@ -338,6 +358,7 @@
 
     try {
       const result = await adminApiRequest({ action: "lists" });
+      await loadAdminLists();
       const count = (result.lists || []).length;
 
       document.getElementById("adminLogin").classList.add("hidden");
@@ -352,6 +373,63 @@
     }
   }
 
+    async function loadAdminLists() {
+    const result = await adminApiRequest({ action: "lists" });
+    const container = document.getElementById("adminLists");
+
+    container.innerHTML = "";
+
+    if (!result.lists || result.lists.length === 0) {
+      container.textContent = "Es gibt noch keine Einwahllisten.";
+      return;
+    }
+
+    result.lists.forEach(list => {
+      const item = document.createElement("div");
+      item.className = "option";
+
+      const title = document.createElement("strong");
+      title.textContent = list.title;
+
+      const description = document.createElement("p");
+      description.textContent = list.description || "";
+
+      const status = document.createElement("p");
+      status.textContent = list.is_open ? "Geöffnet" : "Geschlossen";
+
+      item.append(title, description, status);
+      container.appendChild(item);
+    });
+  }
+
+  async function createAdminList() {
+    const title = document.getElementById("newListTitle").value.trim();
+    const description = document.getElementById("newListDescription").value.trim();
+
+    if (!title) {
+      message("Bitte gib einen Titel ein.");
+      return;
+    }
+
+    try {
+      await adminApiRequest({
+        action: "create_list",
+        title,
+        description
+      });
+
+      document.getElementById("newListTitle").value = "";
+      document.getElementById("newListDescription").value = "";
+
+      await loadAdminLists();
+      message("Die Einwahlliste wurde angelegt.");
+    } catch (error) {
+      message("Fehler: " + error.message);
+    }
+  }
+
+  document.getElementById("createListButton")
+    .addEventListener("click", createAdminList);
   document.getElementById("adminLoginButton")
     .addEventListener("click", adminLogin);
 
