@@ -439,7 +439,7 @@
     await loadAdminOptions();
   }
 
-  async function loadAdminOptions() {
+    async function loadAdminOptions() {
     if (!selectedAdminList) return;
 
     const result = await adminApiRequest({
@@ -459,18 +459,69 @@
       const item = document.createElement("div");
       item.className = "option";
 
-      const title = document.createElement("strong");
-      title.textContent = option.title;
+      const titleLabel = document.createElement("label");
+      titleLabel.textContent = "Projektname";
 
-      const capacity = document.createElement("p");
-      capacity.textContent = "Plätze: " + option.capacity;
+      const titleInput = document.createElement("input");
+      titleInput.value = option.title;
 
-      item.append(title, capacity);
+      const capacityLabel = document.createElement("label");
+      capacityLabel.textContent = "Anzahl der Plätze";
+
+      const capacityInput = document.createElement("input");
+      capacityInput.type = "number";
+      capacityInput.min = "1";
+      capacityInput.max = "250";
+      capacityInput.value = option.capacity;
+
+      const saveButton = document.createElement("button");
+      saveButton.textContent = "Änderungen speichern";
+
+      saveButton.addEventListener("click", () => {
+        updateAdminOption(
+          option.id,
+          titleInput.value,
+          capacityInput.value
+        );
+      });
+
+      item.append(
+        titleLabel,
+        titleInput,
+        capacityLabel,
+        capacityInput,
+        saveButton
+      );
+
       container.appendChild(item);
     });
   }
 
-    async function createAdminOption() {
+    async function updateAdminOption(optionId, title, capacityValue) {
+    const cleanTitle = title.trim();
+    const capacity = Number(capacityValue);
+
+    if (!cleanTitle || !Number.isInteger(capacity) || capacity < 1 || capacity > 250) {
+      message("Bitte gib einen Projektnamen und eine Platzanzahl zwischen 1 und 250 ein.");
+      return;
+    }
+
+    try {
+      await adminApiRequest({
+        action: "update_option",
+        option_id: optionId,
+        title: cleanTitle,
+        capacity
+      });
+
+      await loadAdminOptions();
+      message("Die Projektänderungen wurden gespeichert.");
+    } catch (error) {
+      message("Fehler beim Speichern: " + error.message);
+    }
+  }
+  
+  async function createAdminOption() {
     if (!selectedAdminList) {
       message("Bitte wähle zuerst eine Einwahlliste aus.");
       return;
