@@ -114,6 +114,27 @@
     <p>Einwahllisten werden geladen …</p>
   </div>
 
+  <div id="projectManagement" class="hidden">
+  <hr style="margin-top: 25px; border: 0; border-top: 1px solid #d5dde5;">
+
+  <h3>Projekte der ausgewählten Einwahlliste</h3>
+  <p id="selectedListTitle" class="hint"></p>
+
+  <div id="adminOptions"></div>
+
+  <h3>Neues Projekt hinzufügen</h3>
+
+  <label for="newOptionTitle">Projektname</label>
+  <input id="newOptionTitle" type="text"
+         placeholder="Name des Projekts">
+
+  <label for="newOptionCapacity">Anzahl der Plätze</label>
+  <input id="newOptionCapacity" type="number"
+         min="1" max="250" value="22">
+
+  <button id="createOptionButton">Projekt hinzufügen</button>
+</div>
+
   <h3>Neue Einwahlliste anlegen</h3>
   <label for="newListTitle">Titel der Einwahlliste</label>
   <input id="newListTitle" type="text"
@@ -371,7 +392,7 @@
     }
   }
 
-    async function loadAdminLists() {
+      async function loadAdminLists() {
     const result = await adminApiRequest({ action: "lists" });
     const container = document.getElementById("adminLists");
 
@@ -395,11 +416,97 @@
       const status = document.createElement("p");
       status.textContent = list.is_open ? "Geöffnet" : "Geschlossen";
 
-      item.append(title, description, status);
+      const button = document.createElement("button");
+      button.textContent = "Projekte verwalten";
+      button.addEventListener("click", () => selectAdminList(list));
+
+      item.append(title, description, status, button);
       container.appendChild(item);
     });
   }
 
+    let selectedAdminList = null;
+
+  async function selectAdminList(list) {
+    selectedAdminList = list;
+
+    document.getElementById("selectedListTitle").textContent =
+      "Ausgewählte Liste: " + list.title;
+
+    document.getElementById("projectManagement")
+      .classList.remove("hidden");
+
+    await loadAdminOptions();
+  }
+
+  async function loadAdminOptions() {
+    if (!selectedAdminList) return;
+
+    const result = await adminApiRequest({
+      action: "options",
+      list_id: selectedAdminList.id
+    });
+
+    const container = document.getElementById("adminOptions");
+    container.innerHTML = "";
+
+    if (!result.options || result.options.length === 0) {
+      container.textContent = "Für diese Liste gibt es noch keine Projekte.";
+      return;
+    }
+
+    result.options.forEach(option => {
+      const item = document.createElement("div");
+      item.className = "option";
+
+      const title = document.createElement("strong");
+      title.textContent = option.title;
+
+      const capacity = document.createElement("p");
+      capacity.textContent = "Plätze: " + option.capacity;
+
+      item.append(title, capacity);
+      container.appendChild(item);
+    });
+  }
+
+    async function createAdminOption() {
+    if (!selectedAdminList) {
+      message("Bitte wähle zuerst eine Einwahlliste aus.");
+      return;
+    }
+
+    const title = document.getElementById("newOptionTitle").value.trim();
+    const capacity = Number(
+      document.getElementById("newOptionCapacity").value
+    );
+
+    if (!title || !Number.isInteger(capacity) || capacity < 1 || capacity > 250) {
+      message("Bitte gib einen Projektnamen und eine Platzanzahl zwischen 1 und 250 ein.");
+      return;
+    }
+
+    try {
+      await adminApiRequest({
+        action: "create_option",
+        list_id: selectedAdminList.id,
+        title,
+        capacity
+      });
+
+      document.getElementById("newOptionTitle").value = "";
+      document.getElementById("newOptionCapacity").value = "22";
+
+      await loadAdminOptions();
+      message("Das Projekt wurde hinzugefügt.");
+    } catch (error) {
+      message("Fehler beim Hinzufügen: " + error.message);
+    }
+  }
+
+  document.getElementById("createOptionButton")
+    .addEventListener("click", createAdminOption);
+  
   async function createAdminList() {
     const title = document.getElementById("newListTitle").value.trim();
     const description = document.getElementById("newListDescription").value.trim();
