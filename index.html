@@ -139,6 +139,18 @@
 <button id="deactivateCodeButton" class="secondary">
   Zugangscode deaktivieren
 </button>    
+
+<hr style="margin: 25px 0;">
+
+<h3>Ergebnisse exportieren</h3>
+
+<p class="hint">
+  Alle Einwahlen als CSV-Datei für Excel herunterladen.
+</p>
+
+<button id="downloadResultsButton">
+  Einwahlergebnisse herunterladen
+</button>    
     
   <div id="adminLists">
     <p>Einwahllisten werden geladen …</p>
@@ -646,6 +658,62 @@ downloadButton.onclick = () => {
   }
 }
 
+async function downloadAdminResults() {
+  try {
+    const result = await adminApiRequest({
+      action: "results"
+    });
+
+    const rows = result.results || [];
+
+    if (rows.length === 0) {
+      message("Es liegen noch keine Einwahlergebnisse vor.");
+      return;
+    }
+
+    const headers = [
+      "Zugangscode-ID",
+      "Einwahllisten-ID",
+      "Einwahlliste",
+      "Projekt",
+      "Erstellt am",
+      "Zuletzt geändert am"
+    ];
+
+    const csvEscape = value =>
+      '"' + String(value ?? "").replace(/"/g, '""') + '"';
+
+    const csv = [
+      headers.map(csvEscape).join(";"),
+      ...rows.map(row => [
+        row.access_code_id,
+        row.list_id,
+        row.list_title,
+        row.option_title,
+        row.created_at,
+        row.updated_at
+      ].map(csvEscape).join(";"))
+    ].join("\r\n");
+
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8;"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "Einwahlergebnisse.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+    message(rows.length + " Einwahlergebnisse wurden exportiert.");
+  } catch (error) {
+    message("Fehler beim Export: " + error.message);
+  }
+}  
+  
 async function deactivateAdminCode() {
   const code = document.getElementById("codeToDeactivate").value.trim();
 
@@ -679,6 +747,9 @@ async function deactivateAdminCode() {
 
   document.getElementById("deactivateCodeButton")
   .addEventListener("click", deactivateAdminCode);
+
+  document.getElementById("downloadResultsButton")
+  .addEventListener("click", downloadAdminResults);
   
   async function createAdminList() {
     const title = document.getElementById("newListTitle").value.trim();
