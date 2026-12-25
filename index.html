@@ -127,6 +127,18 @@
 <button id="downloadCodesButton" class="secondary" style="display:none;">
   Zugangscodes als CSV herunterladen
 </button>
+
+<hr style="margin: 20px 0;">
+
+<h3>Zugangscode deaktivieren</h3>
+
+<label for="codeToDeactivate">Zugangscode</label>
+<input id="codeToDeactivate" type="text"
+       placeholder="Zugangscode eingeben">
+
+<button id="deactivateCodeButton" class="secondary">
+  Zugangscode deaktivieren
+</button>    
     
   <div id="adminLists">
     <p>Einwahllisten werden geladen …</p>
@@ -633,12 +645,40 @@ downloadButton.onclick = () => {
     message(error.message);
   }
 }
+
+async function deactivateAdminCode() {
+  const code = document.getElementById("codeToDeactivate").value.trim();
+
+  if (!code) {
+    message("Bitte gib einen Zugangscode ein.");
+    return;
+  }
+
+  if (!confirm("Möchtest du diesen Zugangscode wirklich deaktivieren?")) {
+    return;
+  }
+
+  try {
+    await adminApiRequest({
+      action: "deactivate_code",
+      code: code
+    });
+
+    document.getElementById("codeToDeactivate").value = "";
+    message("Der Zugangscode wurde deaktiviert.");
+  } catch (error) {
+    message("Fehler: " + error.message);
+  }
+}  
   
   document.getElementById("createOptionButton")
     .addEventListener("click", createAdminOption);
 
   document.getElementById("generateCodesButton")
   .addEventListener("click", generateAdminCodes);
+
+  document.getElementById("deactivateCodeButton")
+  .addEventListener("click", deactivateAdminCode);
   
   async function createAdminList() {
     const title = document.getElementById("newListTitle").value.trim();
