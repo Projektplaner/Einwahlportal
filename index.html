@@ -110,6 +110,20 @@
   <h2>Verwaltung</h2>
 
   <h3>Einwahllisten</h3>
+
+<hr style="margin: 25px 0;">
+
+<h3>Zugangscode-Verwaltung</h3>
+
+<label for="codeCount">Anzahl neuer Zugangscodes</label>
+<input id="codeCount" type="number" min="1" max="250" value="250">
+
+<button id="generateCodesButton">
+  Zugangscodes erzeugen
+</button>
+
+<div id="generatedCodes"></div>
+    
   <div id="adminLists">
     <p>Einwahllisten werden geladen …</p>
   </div>
@@ -556,8 +570,49 @@
     }
   }
 
+async function generateAdminCodes() {
+  const count = Number(document.getElementById("codeCount").value);
+  const output = document.getElementById("generatedCodes");
+
+  if (!Number.isInteger(count) || count < 1 || count > 250) {
+    message("Bitte eine Anzahl zwischen 1 und 250 eingeben.");
+    return;
+  }
+
+  if (!confirm(count + " neue Zugangscodes erzeugen?")) {
+    return;
+  }
+
+  try {
+    const result = await adminApiRequest({
+      action: "generate_codes",
+      count: count
+    });
+
+    output.innerHTML = "";
+
+    const textarea = document.createElement("textarea");
+    textarea.rows = 15;
+    textarea.style.width = "100%";
+    textarea.readOnly = true;
+
+    textarea.value = result.codes
+      .map(item => item.code)
+      .join("\n");
+
+    output.appendChild(textarea);
+
+    message(result.codes.length + " Zugangscodes wurden erzeugt.");
+  } catch (error) {
+    message(error.message);
+  }
+}
+  
   document.getElementById("createOptionButton")
     .addEventListener("click", createAdminOption);
+
+  document.getElementById("generateCodesButton")
+  .addEventListener("click", generateAdminCodes);
   
   async function createAdminList() {
     const title = document.getElementById("newListTitle").value.trim();
