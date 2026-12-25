@@ -123,6 +123,10 @@
 </button>
 
 <div id="generatedCodes"></div>
+
+<button id="downloadCodesButton" class="secondary" style="display:none;">
+  Zugangscodes als CSV herunterladen
+</button>
     
   <div id="adminLists">
     <p>Einwahllisten werden geladen …</p>
@@ -602,6 +606,28 @@ async function generateAdminCodes() {
 
     output.appendChild(textarea);
 
+    const downloadButton = document.getElementById("downloadCodesButton");
+
+downloadButton.style.display = "inline-block";
+
+downloadButton.onclick = () => {
+  const csv = "Zugangscode\n" +
+    result.codes.map(item => item.code).join("\n");
+
+  const blob = new Blob(["\uFEFF" + csv], {
+    type: "text/csv;charset=utf-8;"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "Neue_Zugangscodes.csv";
+  link.click();
+
+  URL.revokeObjectURL(url);
+};
+    
     message(result.codes.length + " Zugangscodes wurden erzeugt.");
   } catch (error) {
     message(error.message);
