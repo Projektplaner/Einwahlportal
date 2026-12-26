@@ -129,14 +129,22 @@
     <option value="inactive">Nur deaktivierte</option>
   </select>
 
-  <div style="margin-top:15px;">
+<details style="margin-top:15px;">
+  <summary style="cursor:pointer; font-weight:bold;">
+    Zugangscodes verwalten – Liste ein-/ausklappen
+  </summary>
+
+  <div style="max-height:300px; overflow-y:auto; margin-top:12px;">
+
     <label>
       <input type="checkbox" id="selectAllCodes">
       Alle angezeigten Zugangscodes auswählen
     </label>
-  </div>
 
-  <div id="codeList"></div>
+    <div id="codeList"></div>
+
+  </div>
+</details>
 
   <button id="deactivateSelectedCodesButton"
           class="secondary">
