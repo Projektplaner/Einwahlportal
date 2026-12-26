@@ -115,6 +115,35 @@
 
 <h3>Zugangscode-Verwaltung</h3>
 
+<div id="codeOverview">
+  <p>
+    Insgesamt: <strong id="totalCodes">0</strong> |
+    Aktiv: <strong id="activeCodes">0</strong> |
+    Deaktiviert: <strong id="inactiveCodes">0</strong>
+  </p>
+
+  <label for="codeStatusFilter">Anzeige:</label>
+  <select id="codeStatusFilter">
+    <option value="all">Alle Zugangscodes</option>
+    <option value="active">Nur aktive</option>
+    <option value="inactive">Nur deaktivierte</option>
+  </select>
+
+  <div style="margin-top:15px;">
+    <label>
+      <input type="checkbox" id="selectAllCodes">
+      Alle angezeigten Zugangscodes auswählen
+    </label>
+  </div>
+
+  <div id="codeList"></div>
+
+  <button id="deactivateSelectedCodesButton"
+          class="secondary">
+    Ausgewählte Zugangscodes deaktivieren
+  </button>
+</div>
+    
 <label for="codeCount">Anzahl neuer Zugangscodes</label>
 <input id="codeCount" type="number" min="1" max="250" value="250">
 
@@ -422,6 +451,7 @@
     try {
       const result = await adminApiRequest({ action: "lists" });
       await loadAdminLists();
+      await loadAdminCodes();
       const count = (result.lists || []).length;
 
       document.getElementById("adminLogin").classList.add("hidden");
@@ -598,6 +628,103 @@
     }
   }
 
+let adminCodes = [];
+
+async function loadAdminCodes() {
+  try {
+    const result = await adminApiRequest({
+      action: "access_codes"
+    });
+
+    adminCodes = result.codes || [];
+
+    document.getElementById("totalCodes").textContent =
+      adminCodes.length;
+
+    document.getElementById("activeCodes").textContent =
+      adminCodes.filter(code => code.active).length;
+
+    document.getElementById("inactiveCodes").textContent =
+      adminCodes.filter(code => !code.active).length;
+
+    renderAdminCodes();
+  } catch (error) {
+    message("Fehler beim Laden der Zugangscodes: " + error.message);
+  }
+}
+
+function renderAdminCodes() {
+  const filter = document.getElementById("codeStatusFilter").value;
+  const list = document.getElementById("codeList");
+
+  list.innerHTML = "";
+
+  const visibleCodes = adminCodes.filter(code => {
+    if (filter === "active") return code.active;
+    if (filter === "inactive") return !code.active;
+    return true;
+  });
+
+  visibleCodes.forEach(code => {
+    const row = document.createElement("div");
+    row.style.margin = "8px 0";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "code-selection";
+    checkbox.value = code.id;
+    checkbox.disabled = !code.active;
+
+    const label = document.createElement("label");
+    label.style.marginLeft = "8px";
+
+    label.appendChild(document.createTextNode(
+      code.id + " – " +
+      (code.active ? "Aktiv" : "Deaktiviert")
+    ));
+
+    row.appendChild(checkbox);
+    row.appendChild(label);
+    list.appendChild(row);
+  });
+
+  document.getElementById("selectAllCodes").checked = false;
+}
+
+async function deactivateSelectedCodes() {
+  const selectedIds = Array.from(
+    document.querySelectorAll(".code-selection:checked")
+  ).map(checkbox => checkbox.value);
+
+  if (selectedIds.length === 0) {
+    message("Bitte wähle mindestens einen Zugangscode aus.");
+    return;
+  }
+
+  if (!confirm(
+    selectedIds.length +
+    " Zugangscodes wirklich deaktivieren?"
+  )) {
+    return;
+  }
+
+  try {
+    const result = await adminApiRequest({
+      action: "deactivate_codes",
+      code_ids: selectedIds
+    });
+
+    await loadAdminCodes();
+
+    message(
+      result.deactivated +
+      " Zugangscodes wurden deaktiviert."
+    );
+  } catch (error) {
+    message("Fehler: " + error.message);
+  }
+}
+  
 async function generateAdminCodes() {
   const count = Number(document.getElementById("codeCount").value);
   const output = document.getElementById("generatedCodes");
@@ -745,6 +872,20 @@ async function deactivateAdminCode() {
   document.getElementById("generateCodesButton")
   .addEventListener("click", generateAdminCodes);
 
+  document.getElementById("selectAllCodes")
+  .addEventListener("change", event => {
+    document.querySelectorAll(".code-selection:not(:disabled)")
+      .forEach(checkbox => {
+        checkbox.checked = event.target.checked;
+      });
+  });
+
+document.getElementById("codeStatusFilter")
+  .addEventListener("change", renderAdminCodes);
+
+document.getElementById("deactivateSelectedCodesButton")
+  .addEventListener("click", deactivateSelectedCodes);
+  
   document.getElementById("deactivateCodeButton")
   .addEventListener("click", deactivateAdminCode);
 
