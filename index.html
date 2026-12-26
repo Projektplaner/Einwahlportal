@@ -543,16 +543,57 @@
       });
       
       const button = document.createElement("button");
+      
+      const editButton = document.createElement("button");
+      editButton.className = "secondary";
+      editButton.textContent = "Einwahlliste bearbeiten";
+
+      editButton.addEventListener("click", () => {
+        editAdminList(list);
+      });
+      
       button.textContent = "Projekte verwalten";
       button.addEventListener("click", () => selectAdminList(list));
 
-      item.append(title, description, status, statusButton, button);
+      item.append(title, description, status, statusButton, editButton, button);
       container.appendChild(item);
     });
   }
 
     let selectedAdminList = null;
 
+  async function editAdminList(list) {
+  const newTitle = prompt("Neuer Titel der Einwahlliste:", list.title);
+
+  if (newTitle === null) return;
+
+  if (!newTitle.trim()) {
+    message("Der Titel darf nicht leer sein.");
+    return;
+  }
+
+  const newDescription = prompt(
+    "Neue Beschreibung:",
+    list.description || ""
+  );
+
+  if (newDescription === null) return;
+
+  try {
+    await adminApiRequest({
+      action: "update_list",
+      list_id: list.id,
+      title: newTitle.trim(),
+      description: newDescription.trim()
+    });
+
+    await loadAdminLists();
+    message("Die Einwahlliste wurde aktualisiert.");
+  } catch (error) {
+    message("Fehler: " + error.message);
+  }
+}
+  
   async function toggleListStatus(list) {
   const newStatus = !list.is_open;
 
