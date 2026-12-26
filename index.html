@@ -532,16 +532,53 @@
       const status = document.createElement("p");
       status.textContent = list.is_open ? "Geöffnet" : "Geschlossen";
 
+      const statusButton = document.createElement("button");
+      statusButton.className = "secondary";
+      statusButton.textContent = list.is_open
+        ? "Einwahlliste schließen"
+        : "Einwahlliste öffnen";
+
+      statusButton.addEventListener("click", () => {
+        toggleListStatus(list);
+      });
+      
       const button = document.createElement("button");
       button.textContent = "Projekte verwalten";
       button.addEventListener("click", () => selectAdminList(list));
 
-      item.append(title, description, status, button);
+      item.append(title, description, status, statusButton, button);
       container.appendChild(item);
     });
   }
 
     let selectedAdminList = null;
+
+  async function toggleListStatus(list) {
+  const newStatus = !list.is_open;
+
+  const question = newStatus
+    ? "Möchtest du diese Einwahlliste öffnen?"
+    : "Möchtest du diese Einwahlliste schließen?";
+
+  if (!confirm(question)) return;
+
+  try {
+    await adminApiRequest({
+      action: "update_list",
+      list_id: list.id,
+      is_open: newStatus
+    });
+
+    await loadAdminLists();
+
+    message(newStatus
+      ? "Die Einwahlliste wurde geöffnet."
+      : "Die Einwahlliste wurde geschlossen."
+    );
+  } catch (error) {
+    message("Fehler: " + error.message);
+  }
+}
 
   async function selectAdminList(list) {
     selectedAdminList = list;
