@@ -109,10 +109,20 @@
   <section id="adminPanel" class="hidden">
   <h2>Verwaltung</h2>
 
+<details>
+  <summary style="cursor:pointer; font-weight:bold; margin:15px 0;">
+    Einwahllisten verwalten
+  </summary>
+    
   <h3>Einwahllisten</h3>
 
 <hr style="margin: 25px 0;">
 
+<details>
+  <summary style="cursor:pointer; font-weight:bold; margin:15px 0;">
+    Zugangscodes verwalten
+  </summary>
+  
 <h3>Zugangscode-Verwaltung</h3>
 
 <div id="codeOverview">
@@ -179,6 +189,13 @@
 
 <hr style="margin: 25px 0;">
 
+</details>
+
+<details>
+  <summary style="cursor:pointer; font-weight:bold; margin:15px 0;">
+    Ergebnisse exportieren
+  </summary>
+  
 <h3>Ergebnisse exportieren</h3>
 
 <p class="hint">
@@ -188,12 +205,20 @@
 <button id="downloadResultsButton">
   Einwahlergebnisse herunterladen
 </button>    
-    
+
+</details>
+  
   <div id="adminLists">
     <p>Einwahllisten werden geladen …</p>
   </div>
 
   <div id="projectManagement" class="hidden">
+
+    <details>
+  <summary style="cursor:pointer; font-weight:bold; margin:15px 0;">
+    Projekte verwalten
+  </summary>
+    
   <hr style="margin-top: 25px; border: 0; border-top: 1px solid #d5dde5;">
 
   <h3>Projekte der ausgewählten Einwahlliste</h3>
@@ -212,6 +237,7 @@
          min="1" max="250" value="22">
 
   <button id="createOptionButton">Projekt hinzufügen</button>
+</details>
 </div>
 
   <h3>Neue Einwahlliste anlegen</h3>
@@ -225,6 +251,8 @@
 
   <button id="createListButton">Einwahlliste anlegen</button>
 
+  </details>
+  
   <hr style="margin-top: 25px; border: 0; border-top: 1px solid #d5dde5;">
 
   <button id="adminLogoutButton" class="secondary">
