@@ -551,17 +551,46 @@
       editButton.addEventListener("click", () => {
         editAdminList(list);
       });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "secondary";
+      deleteButton.textContent = "Einwahlliste löschen";
+
+      deleteButton.addEventListener("click", () => {
+        deleteAdminList(list);
+      });
       
       button.textContent = "Projekte verwalten";
       button.addEventListener("click", () => selectAdminList(list));
 
-      item.append(title, description, status, statusButton, editButton, button);
+      item.append(title, description, status, statusButton, editButton, deleteButton, button);
       container.appendChild(item);
     });
   }
 
     let selectedAdminList = null;
 
+  async function deleteAdminList(list) {
+  const confirmed = confirm(
+    "Möchtest du die Einwahlliste „" + list.title +
+    "“ wirklich löschen?\n\nDas ist nur möglich, wenn noch keine Einwahlen vorliegen. Die zugehörigen Projekte werden ebenfalls gelöscht."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await adminApiRequest({
+      action: "delete_list",
+      list_id: list.id
+    });
+
+    await loadAdminLists();
+    message("Die Einwahlliste wurde gelöscht.");
+  } catch (error) {
+    message("Fehler: " + error.message);
+  }
+}
+  
   async function editAdminList(list) {
   const newTitle = prompt("Neuer Titel der Einwahlliste:", list.title);
 
