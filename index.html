@@ -139,6 +139,14 @@
     <option value="inactive">Nur deaktivierte</option>
   </select>
 
+<div style="margin-top:15px;">
+  <label for="codeSearch">Zugangscode-ID suchen:</label>
+  <input
+    id="codeSearch"
+    type="text"
+    placeholder="ID oder Teil der ID eingeben">
+</div>
+  
 <details style="margin-top:15px;">
   <summary style="cursor:pointer; font-weight:bold;">
     Zugangscodes verwalten – Liste ein-/ausklappen
@@ -691,16 +699,23 @@ async function loadAdminCodes() {
 
 function renderAdminCodes() {
   const filter = document.getElementById("codeStatusFilter").value;
+  const search = document.getElementById("codeSearch")
+    .value.trim().toLowerCase();
   const list = document.getElementById("codeList");
 
   list.innerHTML = "";
 
-  const visibleCodes = adminCodes.filter(code => {
-    if (filter === "active") return code.active;
-    if (filter === "inactive") return !code.active;
-    return true;
-  });
+ const visibleCodes = adminCodes.filter(code => {
+  const matchesStatus =
+    filter === "all" ||
+    (filter === "active" && code.active) ||
+    (filter === "inactive" && !code.active);
 
+  const matchesSearch =
+    code.id.toLowerCase().includes(search);
+
+  return matchesStatus && matchesSearch;
+});
   visibleCodes.forEach(code => {
     const row = document.createElement("div");
     row.style.margin = "8px 0";
@@ -919,6 +934,9 @@ async function deactivateAdminCode() {
 document.getElementById("codeStatusFilter")
   .addEventListener("change", renderAdminCodes);
 
+document.getElementById("codeSearch")
+  .addEventListener("input", renderAdminCodes);
+  
 document.getElementById("deactivateSelectedCodesButton")
   .addEventListener("click", deactivateSelectedCodes);
   
