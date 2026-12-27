@@ -90,6 +90,11 @@
     <p class="hint">Du kannst deine Auswahl ändern oder zurücknehmen,
        solange die Wahl geöffnet ist.</p>
 
+    <div id="listSelection" class="hidden">
+    <label for="electionListSelect">Wähle eine Einwahlliste:</label>
+    <select id="electionListSelect"></select>
+    </div>
+    
     <div id="options"></div>
     <button class="secondary" id="logoutButton">Abmelden</button>
   </section>
@@ -281,6 +286,7 @@
   const LIST_ID = "c8026ce6-4241-4433-96a6-8530fcaa2a5d";
 
   let currentCode = "";
+  let currentListId = "";
 
   const statusBox = document.getElementById("status");
   const loginSection = document.getElementById("login");
@@ -311,6 +317,37 @@
     return result;
   }
 
+async function loadElectionLists() {
+  const result = await apiRequest({
+    action: "lists",
+    code: currentCode
+  });
+
+  const lists = result.lists || [];
+  const select = document.getElementById("electionListSelect");
+  const container = document.getElementById("listSelection");
+
+  select.innerHTML = "";
+  currentListId = "";
+
+  if (!lists.length) {
+    container.classList.add("hidden");
+    message("Aktuell sind keine Einwahllisten geöffnet.");
+    return;
+  }
+
+  lists.forEach(list => {
+    const option = document.createElement("option");
+    option.value = list.id;
+    option.textContent = list.title;
+    select.appendChild(option);
+  });
+
+  currentListId = lists[0].id;
+  select.value = currentListId;
+  container.classList.remove("hidden");
+}
+  
   async function loadOptions() {
   message("Projekte werden geladen ...");
 
@@ -318,7 +355,7 @@
     const result = await apiRequest({
       action: "availability",
       code: currentCode,
-      list_id: LIST_ID
+      list_id: currentListId
     });
 
     const items = result.availability || [];
@@ -389,14 +426,24 @@
 }
 
   async function login() {
-    const code = document.getElementById("accessCode").value.trim();
+  const code = document.getElementById("accessCode").value.trim();
 
-    if (!code) {
-      message("Bitte gib deinen Zugangscode ein.");
+  if (!code) {
+    message("Bitte gib deinen Zugangscode ein.");
+    return;
+  }
+
+  currentCode = code;
+  currentListId = "";
+
+  try {
+    await loadElectionLists();
+
+    if (!currentListId) {
+      currentCode = "";
       return;
     }
 
-    currentCode = code;
     await loadOptions();
 
     if (optionsBox.children.length > 0) {
@@ -405,8 +452,11 @@
     } else {
       currentCode = "";
     }
+  } catch (error) {
+    currentCode = "";
+    message(error.message);
   }
-
+}
   async function chooseOption(optionId) {
     if (!confirm("Möchtest du dieses Projekt wirklich wählen?")) return;
 
@@ -416,7 +466,7 @@
       await apiRequest({
         action: "choose",
         code: currentCode,
-        list_id: LIST_ID,
+        list_id: currentListId,
         option_id: optionId
       });
 
@@ -434,7 +484,7 @@
       await apiRequest({
         action: "withdraw",
         code: currentCode,
-        list_id: LIST_ID
+        list_id: currentListId
       });
 
       message("Deine Wahl wurde zurückgenommen.");
@@ -447,6 +497,12 @@
   document.getElementById("loginButton")
     .addEventListener("click", login);
 
+  document.getElementById("electionListSelect")
+  .addEventListener("change", async event => {
+    currentListId = event.target.value;
+    await loadOptions();
+  });
+  
   document.getElementById("accessCode")
     .addEventListener("keydown", event => {
       if (event.key === "Enter") login();
@@ -455,6 +511,7 @@
   document.getElementById("logoutButton")
     .addEventListener("click", () => {
       currentCode = "";
+      currentListId = "";
       document.getElementById("accessCode").value = "";
       votingSection.classList.add("hidden");
       loginSection.classList.remove("hidden");
