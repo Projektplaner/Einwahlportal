@@ -708,18 +708,48 @@
         );
       });
 
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "secondary";
+      deleteButton.textContent = "Projekt löschen";
+
+      deleteButton.addEventListener("click", () => {
+        deleteAdminOption(option);
+      });
+      
       item.append(
         titleLabel,
         titleInput,
         capacityLabel,
         capacityInput,
-        saveButton
+        saveButton,
+        deleteButton
       );
 
       container.appendChild(item);
     });
   }
 
+  async function deleteAdminOption(option) {
+  const confirmed = confirm(
+    "Möchtest du das Projekt „" + option.title +
+    "“ wirklich löschen?\n\nDas ist nur möglich, wenn noch keine Einwahlen vorliegen."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await adminApiRequest({
+      action: "delete_option",
+      option_id: option.id
+    });
+
+    await loadAdminOptions();
+    message("Das Projekt wurde gelöscht.");
+  } catch (error) {
+    message("Fehler: " + error.message);
+  }
+}
+  
     async function updateAdminOption(optionId, title, capacityValue) {
     const cleanTitle = title.trim();
     const capacity = Number(capacityValue);
