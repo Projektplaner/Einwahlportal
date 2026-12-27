@@ -585,68 +585,114 @@ async function adminLogin() {
   }
 }
 
-      async function loadAdminLists() {
-    const result = await adminApiRequest({ action: "lists" });
-    const container = document.getElementById("adminLists");
+async function loadAdminLists() {
+  const result = await adminApiRequest({ action: "lists" });
+  const container = document.getElementById("adminLists");
 
-    container.innerHTML = "";
+  container.innerHTML = "";
 
-    if (!result.lists || result.lists.length === 0) {
-      container.textContent = "Es gibt noch keine Einwahllisten.";
-      return;
-    }
-
-    result.lists.forEach(list => {
-      const item = document.createElement("div");
-      item.className = "option";
-
-      const title = document.createElement("strong");
-      title.textContent = list.title;
-
-      const description = document.createElement("p");
-      description.textContent = list.description || "";
-
-      const status = document.createElement("p");
-      status.textContent = list.is_open ? "Geöffnet" : "Geschlossen";
-
-      const statusButton = document.createElement("button");
-      statusButton.className = "secondary";
-      statusButton.textContent = list.is_open
-        ? "Einwahlliste schließen"
-        : "Einwahlliste öffnen";
-
-      statusButton.addEventListener("click", () => {
-        toggleListStatus(list);
-      });
-      
-      const button = document.createElement("button");
-      
-      const editButton = document.createElement("button");
-      editButton.className = "secondary";
-      editButton.textContent = "Einwahlliste bearbeiten";
-
-      editButton.addEventListener("click", () => {
-        editAdminList(list);
-      });
-
-      const deleteButton = document.createElement("button");
-      deleteButton.className = "secondary";
-      deleteButton.textContent = "Einwahlliste löschen";
-
-      deleteButton.addEventListener("click", () => {
-        deleteAdminList(list);
-      });
-      
-      button.textContent = "Projekte verwalten";
-      button.addEventListener("click", () => selectAdminList(list));
-
-      item.append(title, description, status, statusButton, editButton, deleteButton, button);
-      container.appendChild(item);
-    });
+  if (!result.lists || result.lists.length === 0) {
+    container.textContent = "Es gibt noch keine Einwahllisten.";
+    return;
   }
 
-    let selectedAdminList = null;
+  // Alle Einwahllisten zurücksetzen
+  const resetAllButton = document.createElement("button");
+  resetAllButton.className = "secondary";
+  resetAllButton.textContent = "ALLE Einwahllisten zurücksetzen";
 
+  resetAllButton.addEventListener("click", async () => {
+    if (!confirm(
+      "ACHTUNG: Wirklich ALLE bisherigen Einwahlen löschen? Dieser Vorgang kann nicht rückgängig gemacht werden."
+    )) return;
+
+    try {
+      await adminApiRequest({ action: "reset_all_lists" });
+      alert("Alle Einwahllisten wurden zurückgesetzt.");
+      await loadAdminLists();
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+
+  container.appendChild(resetAllButton);
+
+  result.lists.forEach(list => {
+    const item = document.createElement("div");
+    item.className = "option";
+
+    const title = document.createElement("strong");
+    title.textContent = list.title;
+
+    const description = document.createElement("p");
+    description.textContent = list.description || "";
+
+    const status = document.createElement("p");
+    status.textContent = list.is_open ? "Geöffnet" : "Geschlossen";
+
+    const statusButton = document.createElement("button");
+    statusButton.className = "secondary";
+    statusButton.textContent = list.is_open
+      ? "Einwahlliste schließen"
+      : "Einwahlliste öffnen";
+
+    statusButton.addEventListener("click", () => {
+      toggleListStatus(list);
+    });
+
+    const editButton = document.createElement("button");
+    editButton.className = "secondary";
+    editButton.textContent = "Einwahlliste bearbeiten";
+    editButton.addEventListener("click", () => editAdminList(list));
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "secondary";
+    deleteButton.textContent = "Einwahlliste löschen";
+    deleteButton.addEventListener("click", () => deleteAdminList(list));
+
+    const resetButton = document.createElement("button");
+    resetButton.className = "secondary";
+    resetButton.textContent = "Diese Einwahlliste zurücksetzen";
+
+    resetButton.addEventListener("click", async () => {
+      if (!confirm(
+        "Alle bisherigen Einwahlen in dieser Liste wirklich löschen?"
+      )) return;
+
+      try {
+        await adminApiRequest({
+          action: "reset_list",
+          list_id: list.id
+        });
+
+        alert("Die Einwahlliste wurde zurückgesetzt.");
+        await loadAdminLists();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    const projectButton = document.createElement("button");
+    projectButton.textContent = "Projekte verwalten";
+    projectButton.addEventListener("click", () => selectAdminList(list));
+
+    item.append(
+      title,
+      description,
+      status,
+      statusButton,
+      editButton,
+      deleteButton,
+      resetButton,
+      projectButton
+    );
+
+    container.appendChild(item);
+  });
+}
+
+  let selectedAdminList = null;
+  
   async function deleteAdminList(list) {
   const confirmed = confirm(
     "Möchtest du die Einwahlliste „" + list.title +
