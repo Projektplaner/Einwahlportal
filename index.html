@@ -463,7 +463,6 @@
     const ADMIN_API_URL =
     "https://dmqcyukkwnlnicbettml.supabase.co/functions/v1/admin-api";
 
-  let adminPasswordValue = "";
   let adminSessionToken = "";
 
 async function adminApiRequest(data) {
@@ -1178,7 +1177,7 @@ document.getElementById("activateSelectedCodesButton")
 
   document.getElementById("adminLogoutButton")
     .addEventListener("click", () => {
-      adminPasswordValue = "";
+      adminSessionToken = "";
       document.getElementById("adminPassword").value = "";
       document.getElementById("adminPanel").classList.add("hidden");
       document.getElementById("adminLogin").classList.remove("hidden");
