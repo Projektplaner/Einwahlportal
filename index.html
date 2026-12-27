@@ -168,6 +168,10 @@
           class="secondary">
     Ausgewählte Zugangscodes deaktivieren
   </button>
+  <button id="activateSelectedCodesButton"
+        class="secondary">
+  Ausgewählte Zugangscodes aktivieren
+  </button>
 </div>
     
 <label for="codeCount">Anzahl neuer Zugangscodes</label>
@@ -912,6 +916,40 @@ async function deactivateSelectedCodes() {
     message("Fehler: " + error.message);
   }
 }
+
+async function activateSelectedCodes() {
+  const selectedIds = Array.from(
+    document.querySelectorAll(".code-selection:checked")
+  ).map(checkbox => checkbox.value);
+
+  if (selectedIds.length === 0) {
+    message("Bitte wähle mindestens einen Zugangscode aus.");
+    return;
+  }
+
+  if (!confirm(
+    selectedIds.length +
+    " Zugangscodes wirklich wieder aktivieren?"
+  )) {
+    return;
+  }
+
+  try {
+    const result = await adminApiRequest({
+      action: "activate_codes",
+      code_ids: selectedIds
+    });
+
+    await loadAdminCodes();
+
+    message(
+      result.activated +
+      " Zugangscodes wurden wieder aktiviert."
+    );
+  } catch (error) {
+    message("Fehler: " + error.message);
+  }
+}  
   
 async function generateAdminCodes() {
   const count = Number(document.getElementById("codeCount").value);
@@ -1076,6 +1114,8 @@ document.getElementById("codeSearch")
   
 document.getElementById("deactivateSelectedCodesButton")
   .addEventListener("click", deactivateSelectedCodes);
+document.getElementById("activateSelectedCodesButton")
+  .addEventListener("click", activateSelectedCodes);
   
   document.getElementById("deactivateCodeButton")
   .addEventListener("click", deactivateAdminCode);
