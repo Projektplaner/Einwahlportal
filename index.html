@@ -865,7 +865,7 @@ function renderAdminCodes() {
     checkbox.type = "checkbox";
     checkbox.className = "code-selection";
     checkbox.value = code.id;
-    checkbox.disabled = !code.active;
+    checkbox.disabled = false;
 
     const label = document.createElement("label");
     label.style.marginLeft = "8px";
