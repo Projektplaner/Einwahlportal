@@ -865,7 +865,7 @@ function renderAdminCodes() {
     checkbox.type = "checkbox";
     checkbox.className = "code-selection";
     checkbox.value = code.id;
-    checkbox.disabled = !code.active;
+    checkbox.disabled = false;
 
     const label = document.createElement("label");
     label.style.marginLeft = "8px";
@@ -1100,7 +1100,7 @@ async function deactivateAdminCode() {
 
   document.getElementById("selectAllCodes")
   .addEventListener("change", event => {
-    document.querySelectorAll(".code-selection:not(:disabled)")
+    document.querySelectorAll(".code-selection")
       .forEach(checkbox => {
         checkbox.checked = event.target.checked;
       });
